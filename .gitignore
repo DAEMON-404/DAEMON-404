@@ -1,0 +1,7 @@
+# OS files
+.DS_Store
+Thumbs.db
+
+# Planning docs (not needed in the profile repo)
+docs/
+.legacy-graphics/

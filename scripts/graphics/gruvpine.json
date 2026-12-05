@@ -1,0 +1,17 @@
+{
+  "base": "#282828",
+  "surface": "#32302f",
+  "overlay": "#3c3836",
+  "muted": "#928374",
+  "subtle": "#a89984",
+  "text": "#ebdbb2",
+  "love": "#eb6f92",
+  "gold": "#fabd2f",
+  "rose": "#ebbcba",
+  "pine": "#b8bb26",
+  "foam": "#9ccfd8",
+  "iris": "#c4a7e7",
+  "hlLow": "#32302f",
+  "hlMed": "#504945",
+  "hlHigh": "#665c54"
+}

@@ -1,0 +1,6 @@
+Archivo SemiBold
+  Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+DM Mono Regular
+  Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
+
+Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org

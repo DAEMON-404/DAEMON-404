@@ -1,6 +1,6 @@
-Archivo SemiBold
-  Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
-DM Mono Regular
+Noto Sans Display ExtraBold, at 85% width and with fewer letters
+  Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)
+DM Mono Regular and Medium
   Copyright 2020 The DM Mono Project Authors (https://www.github.com/googlefonts/dm-mono)
 
 Both are licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org

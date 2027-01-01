@@ -51,22 +51,44 @@ def glyph_numbers(read, cmap, letters):
 def outlines(font, read, begin, wanted):
     """The shapes of the wanted glyphs in a row, and where each glyph of the font starts in it. The others are empty."""
     long_index = read("h", begin["head"] + 50)[0]
-    shapes, index = b"", [0]
-    for glyph in range(read("H", begin["maxp"] + 4)[0]):
+
+    def span(glyph):
         if long_index:
             start, end = read("LL", begin["loca"] + 4 * glyph)
         else:
             start, end = (2 * half for half in read("HH", begin["loca"] + 2 * glyph))
-        if glyph in wanted and end > start:
-            start, end = begin["glyf"] + start, begin["glyf"] + end
-            contours = read("h", start)[0]
-            if contours < 0:
-                raise ValueError("a letter that is put together from other letters")
+        return begin["glyf"] + start, begin["glyf"] + end
+
+    wanted, kept = list(wanted), {}
+    for glyph in wanted:
+        start, end = span(glyph)
+        if glyph in kept or start == end:
+            continue
+        contours = read("h", start)[0]
+        if contours < 0:                                                                # an i, say: a stem and a dot
+            kept[glyph], others = composite(font, read, start)
+            wanted += others
+        else:
             hints = start + 10 + 2 * contours                                           # for old screens, left out here
-            shape = font[start:hints] + b"\0\0" + font[hints + 2 + read("H", hints)[0]:end]
-            shapes += shape + bytes(-len(shape) % 4)
+            kept[glyph] = font[start:hints] + b"\0\0" + font[hints + 2 + read("H", hints)[0]:end]
+    shapes, index = b"", [0]
+    for glyph in range(read("H", begin["maxp"] + 4)[0]):
+        shape = kept.get(glyph, b"")
+        shapes += shape + bytes(-len(shape) % 4)
         index.append(len(shapes))
     return shapes, index
+
+
+def composite(font, read, start):
+    """A letter that is put together from others, without its hints, and the numbers of those others."""
+    shape, others, at, more = font[start:start + 10], [], start + 10, True
+    while more:
+        flags, other = read("HH", at)
+        size = 4 + (4 if flags & 1 else 2) + (8 if flags & 128 else 4 if flags & 64 else 2 if flags & 8 else 0)
+        shape += struct.pack(">H", flags & ~256) + font[at + 2:at + size]
+        others.append(other)
+        at, more = at + size, flags & 32
+    return shape, others
 
 
 def character_map(glyphs):

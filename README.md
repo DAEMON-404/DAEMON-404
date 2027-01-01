@@ -86,6 +86,7 @@ The degree is [certified by the NCSC](https://www.ncsc.gov.uk/information/ncsc-c
 - [BadUSB collection](https://github.com/DAEMON-404/Zeroflipper-BadUSB-Collection): the payloads I've gathered for the Flipper Zero
 - [waybackurls.py](https://github.com/DAEMON-404/waybackurls.py): lists the URLs the Wayback Machine has for a host
 - [theScanner](https://github.com/DAEMON-404/theScanner): a menu in front of Nmap, in Python
+- [nape-pro-setup](https://github.com/DAEMON-404/nape-pro-setup): settings and a small Mac app for Keychron's Nape Pro trackball, with a round menu, an app switcher and a cheat sheet
 
 <p><picture>
   <source media="(min-width: 861px) and (prefers-color-scheme: light)" srcset="pictures/2026-dawn.svg">

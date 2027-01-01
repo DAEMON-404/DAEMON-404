@@ -1,19 +1,23 @@
-#!/usr/bin/env python3
 """The banner at the top of the README.
 
-Six letters stand on six lengths of bar, next to six lambdas with six lines around them, and the same six colours run
-through all of it. On load every lambda slides along its own leg into its place, and the bar under its letter fills up.
-Then the prompt types "ping", and the answer spreads out from the logo, one line after the other. From then on a quiet
-ping goes out every ten seconds. Whoever asks for less motion gets the finished picture.
+Six letters stand on six lengths of bar, and next to them a daemon looks out of six lines in the same six colours. On load
+its eyes come on, and its teeth light up together with the bar. Then the prompt types "ping", and the answer spreads out
+from its head, one line after the other. From then on a quiet ping goes out every ten seconds, and the daemon blinks.
+Whoever asks for less motion gets the finished picture.
+
+To change who looks out, put another word into FACE and run draw.py.
 """
 import json
 import math
+import re
 from pathlib import Path
 
+import daemon
 from draw import DAWN, NIGHT, PHONE, PICTURES, SIX, TURNS, WIDE, mix
 from subset import subset
 
 HERE = Path(__file__).parent
+FACE = "flat"                                               # flat, cream or colour, or logo for the six lambdas
 SOFT = dict(gold="#ea9d34", pine="#286983", foam="#56949f", iris="#907aa9", rose="#d7827e", love="#b4637a")
 TONES = NIGHT, dict(DAWN, **SOFT)                           # large shapes may be lighter than letters on a light page
 
@@ -126,15 +130,15 @@ def ring(x, y, scale, radius):
         f"Q{px:.1f} {py:.1f} {mx:.1f} {my:.1f}" for (px, py), (mx, my) in zip(points, middles)) + "Z"
 
 
-def rings(tone, x, y, scale, radii, shape, size, fades):
+def rings(tone, paths, filled, behind, shape, size, fades):
     ground = tone["base"]
-    lines = "".join(f'<path class="ring" style="animation-delay:{delay(REPLY, i)},{delay(AGAIN, i)}" d="{ring(x, y, scale, radius / scale)}" stroke="{tone[SIX[i]]}"/>'
-                    for i, radius in enumerate(radii))
+    lines = "".join(f'<path class="ring" style="animation-delay:{delay(REPLY, i)},{delay(AGAIN, i)}" d="{path}" {"fill" if filled else "stroke"}="{tone[SIX[i]]}"/>'
+                    for i, path in enumerate(paths))
     veils = "".join(f'<linearGradient id="veil{i}" gradientUnits="userSpaceOnUse" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"><stop stop-color="{ground}"/>'
                     f'<stop offset="1" stop-color="{ground}" stop-opacity="0"/></linearGradient>' for i, (x1, y1, x2, y2) in enumerate(fades))
     veiled = "".join(f'<path d="{shape}" fill="url(#veil{i})"/>' for i in range(len(fades)))
     return (f'<defs><clipPath id="plate"><path d="{shape}"/></clipPath>{veils}</defs><g clip-path="url(#plate)">'
-            f'<g fill="none" stroke-width="1.25">{lines}</g>{veiled}</g>')
+            f'{behind}<g{"" if filled else ' fill="none" stroke-width="1.25"'}>{lines}</g>{veiled}</g>')
 
 
 def prompt(tone, x, base, size):
@@ -154,7 +158,7 @@ def prompt(tone, x, base, size):
                     f".caret{{animation:caret {n(lasts)}s {TYPE[0]}s steps(1,end) backwards}}@keyframes caret{{{caret}}}")
 
 
-def banner(tone, phone):
+def banner(tone, phone, who=FACE):
     if phone:
         wide, edge, cut = PHONE, 20, 14
         cap = (wide - 2 * edge) / SPAN                                                  # from edge to edge
@@ -178,6 +182,18 @@ def banner(tone, phone):
     x, y = wide - edge - BROAD / 2 * scale, top + height / 2
     first = (under + high + 28 if not phone else top) + .7 * size
     shape = plate(wide, tall, cut)
+    if who == "logo":
+        paths, behind, front = [ring(x, y, scale, radius / scale) for radius in radii], "", logo(tone, x, y, scale, away)
+        entrance = (f".piece{{animation:slide {PIECE['lasts']}s cubic-bezier(.6,0,.1,1) backwards}}"
+                    "@keyframes slide{from{transform:translate(var(--x),var(--y))}}")
+    else:                                                                               # a head stands a little taller than the logo
+        stands, x, y = (128, 238, top + height / 2 - 1) if phone else (210, 702, tall / 2)
+        box = (x - 110, under + high - 4, wide + 12, tall + 12) if phone else (x - 190, -12, wide + 12, tall + 12)
+        paths, behind, front, off = getattr(daemon, who)(tone, x, y, stands / (690 if who == "flat" else 720), box, radii)
+        front = re.sub(r"DELAY(\d)", lambda found: delay(FILL, int(found[1])), front)
+        entrance = (".arrow{animation:wake .01s .3s backwards}@keyframes wake{from{opacity:0}}"
+                    ".line{animation:wake .01s .5s backwards,blink 10s 12s step-end infinite}@keyframes blink{0%,5%{opacity:0}2.5%,7.5%,to{opacity:1}}"
+                    f".tooth{{animation:bite {FILL['lasts']}s backwards}}@keyframes bite{{from{{fill:{off}}}}}")
     night = tone["name"] == "night"
     rest, bright, again = (.22, .85, .5) if night else (.34, 1, .7)
     line, typing = prompt(tone, edge, foot, small)
@@ -188,7 +204,7 @@ def banner(tone, phone):
         ".fill,.cover{transform-box:fill-box;transform-origin:100% 50%}.cover{transform:scaleX(0)}"
         f".ring{{opacity:{rest}}}"
         "@media (prefers-reduced-motion:no-preference){"
-        f".piece{{animation:slide {PIECE['lasts']}s cubic-bezier(.6,0,.1,1) backwards}}@keyframes slide{{from{{transform:translate(var(--x),var(--y))}}}}"
+        f"{entrance}"
         f".fill{{animation:fill {FILL['lasts']}s cubic-bezier(.3,.7,.2,1) backwards}}@keyframes fill{{from{{transform:scaleY(.33)}}}}"
         f"{typing}"
         f".ring{{animation:reply {REPLY['lasts']}s ease-out backwards,again {AGAIN['lasts']}s ease-in-out infinite}}"
@@ -197,9 +213,9 @@ def banner(tone, phone):
     sentence = "".join(f'<text class="medium" x="{n(edge - .08 * size)}" y="{n(first + i * lead)}" font-size="{n(size)}" fill="{tone["ink"]}">{part}</text>'
                        for i, part in enumerate(words))
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {wide} {tall}" width="{wide}" height="{tall}" role="img" aria-label="{LABEL}">'
-            f'<style>{style}</style><path d="{shape}" fill="{tone["base"]}"/>{rings(tone, x, y, scale, radii, shape, (wide, tall), fades)}'
+            f'<style>{style}</style><path d="{shape}" fill="{tone["base"]}"/>{rings(tone, paths, who in ('cream', 'colour'), behind, shape, (wide, tall), fades)}'
             f'<path d="{shape}" fill="none" stroke="{tone["overlay"] if night else tone["line"]}"/>'
-            f'{wordmark(tone, edge, edge + cap, cap)}{bar(tone, edge, under, cap, high, slit)}{sentence}{line}{logo(tone, x, y, scale, away)}</svg>\n')
+            f'{wordmark(tone, edge, edge + cap, cap)}{bar(tone, edge, under, cap, high, slit)}{sentence}{line}{front}</svg>\n')
 
 
 def banners():
